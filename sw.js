@@ -1,7 +1,7 @@
 /* Tệp cài app (service worker) - Tuyên giáo số Cao Bằng.
    Có mạng: luôn lấy bản mới nhất. Mất mạng: mở bản đã lưu. Không lưu dữ liệu gọi máy chủ. */
 const PREFIX = 'tgs-app-';
-const CACHE = PREFIX + '2027-01-01-2';
+const CACHE = PREFIX + '2027-01-01-3';
 const CORE = ['./', './index.html', './app.js', './app.css', './config.js', './qrcode.js', './manifest.webmanifest', './android-chrome-192x192.png', './android-chrome-512x512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(CORE.map((u) => c.add(u).catch(() => null)))).then(() => self.skipWaiting()));
