@@ -1,0 +1,67 @@
+:root{--do:#7E0E14;--do2:#a3141c;--vang:#C99A2E;--nen:#F5F3EF;--the:#fff;--chu:#1d1414;--mo:#6b5d5b;--vien:#e6dfd6;--ok:#1f7a4d;--warn:#a35f00;--bad:#b3261e;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--nen);color:var(--chu);font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;padding-bottom:calc(64px + env(safe-area-inset-bottom,0px));overflow-x:clip}
+header{position:sticky;top:0;z-index:20;background:var(--do);color:#fff;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;border-bottom:3px solid var(--vang)}
+.logo{width:38px;height:38px;border-radius:50%;background:#fff;flex:none}
+.tt{flex:1;line-height:1.2}.tt b{display:block;font-size:16px}.tt small{font-size:12.5px;color:#f1d9a8}
+.nutCai{border:0;border-radius:18px;background:var(--vang);color:var(--do);font:700 14px inherit;padding:0 14px;height:36px;cursor:pointer;font-family:inherit}
+main{max-width:980px;margin:0 auto;padding:14px}
+.cho{padding:40px 0;text-align:center;color:var(--mo)}
+.mang{background:#fff4d6;color:#6b4a00;font-size:13.5px;padding:8px 14px;text-align:center;border-bottom:1px solid #ecd9a3}
+h2{font-size:18px;margin:18px 2px 8px}
+h2:first-child{margin-top:4px}
+.the1{background:var(--the);border:1px solid var(--vien);border-radius:14px;padding:12px 14px;margin-bottom:10px;display:grid;gap:4px}
+button.the1{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.the1 .t{font-weight:600;font-size:15px;line-height:1.35}
+.the1 .m{font-size:13.5px;color:var(--mo)}
+.hang{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.nhan{font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:10px;background:#f3efe8;white-space:nowrap}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.ph{font-size:12px;color:var(--do2);font-weight:600}
+.chiSo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.cs{background:#fff;border:1px solid var(--vien);border-radius:14px;padding:10px 12px}
+.cs b{display:block;font-size:24px;line-height:1.1}.cs span{font-size:12.5px;color:var(--mo)}
+.cs.bad b{color:var(--bad)}.cs.warn b{color:var(--warn)}
+.thanh{height:8px;border-radius:4px;background:var(--vien);overflow:hidden;margin-top:4px}.thanh i{display:block;height:100%;background:var(--do2)}
+nav#thanhDuoi{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:1px solid var(--vien);display:flex;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;border:0;background:none;font:600 12.5px inherit;font-family:inherit;color:var(--mo);padding:10px 2px 9px;cursor:pointer;min-height:56px}
+nav button[aria-current=page]{color:var(--do2)}
+nav button .so{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;margin-left:3px}
+.nut{border:0;border-radius:10px;background:var(--do2);color:#fff;font:600 15px inherit;font-family:inherit;min-height:44px;padding:0 16px;cursor:pointer}
+.nut.phu{background:#fff;color:var(--do2);border:1px solid var(--do2)}
+.nut:disabled{opacity:.5;cursor:default}
+.nut.rong{width:100%}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--vang);outline-offset:1px}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+input,select,textarea{width:100%;font:16px inherit;font-family:inherit;padding:10px 12px;border:1px solid #cfc5b8;border-radius:10px;background:#fff;color:var(--chu)}
+textarea{min-height:90px;resize:vertical}
+.goiY{font-size:13px;color:var(--mo);margin:4px 0 0}
+.loi{color:var(--bad);font-size:14px;margin:8px 0 0;min-height:1em}
+.dn{max-width:420px;margin:30px auto;background:#fff;border:1px solid var(--vien);border-radius:18px;padding:22px}
+.dn h1{font-size:22px;margin:0 0 4px;color:var(--do)}
+.nen{position:fixed;inset:0;background:rgba(20,5,5,.5);z-index:40}
+.the{position:fixed;left:0;right:0;bottom:0;z-index:41;background:#fff;border-radius:18px 18px 0 0;max-height:92vh;display:flex;flex-direction:column;max-width:720px;margin:0 auto;padding-bottom:env(safe-area-inset-bottom,0px)}
+.theDau{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid var(--vien)}
+.theDau b{font-size:16px;line-height:1.3}
+.dong{border:0;background:none;font-size:26px;line-height:1;cursor:pointer;color:var(--mo);min-width:44px;min-height:44px}
+.theThan{overflow:auto;padding:12px 16px 20px}
+.luoi2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.bang{width:100%;border-collapse:collapse;font-size:14px}
+.bang td,.bang th{border-bottom:1px solid var(--vien);padding:7px 6px;text-align:left;vertical-align:top}
+.bang th{font-size:12.5px;color:var(--mo);font-weight:600}
+.loc{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.loc button{border:1px solid var(--vien);background:#fff;border-radius:16px;font:600 13px inherit;font-family:inherit;padding:0 12px;min-height:36px;cursor:pointer}
+.loc button[aria-pressed=true]{background:var(--do2);color:#fff;border-color:var(--do2)}
+.ud{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.ud a{display:block;background:#fff;border:1px solid var(--vien);border-radius:12px;padding:10px 12px;color:inherit;text-decoration:none}
+.ud a b{display:block;font-size:14.5px}.ud a span{font-size:12.5px;color:var(--mo)}
+.baoNhanh{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));background:#222;color:#fff;padding:10px 16px;border-radius:10px;z-index:60;font-size:14px;max-width:90vw}
+.chan{font-size:12.5px;color:var(--mo);text-align:center;margin:20px 0 6px}
+a{color:var(--do2)}
+.vb{font-size:13.5px;margin:2px 0}
+.qr{display:flex;justify-content:center;margin:10px 0}.qr img{width:160px;height:160px}
+.buoc{padding-left:20px;margin:6px 0}.buoc li{margin:5px 0}
+@media(max-width:640px){.chiSo{grid-template-columns:repeat(2,minmax(0,1fr))}.luoi2{grid-template-columns:minmax(0,1fr)}}
+@media print{header,nav,.nut,.loc{display:none!important}body{background:#fff;padding:0}}
+@media (prefers-reduced-motion:no-preference){.the{animation:len .18s ease-out}@keyframes len{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}}

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tuyên giáo số Cao Bằng</title>
+<meta name="description" content="Nền tảng dùng chung của ngành Tuyên giáo tỉnh Cao Bằng - Ban Tuyên giáo Tỉnh uỷ Cao Bằng">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="android-chrome-192x192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#7E0E14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tuyên giáo số">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header id="top">
+  <img src="android-chrome-192x192.png" alt="" class="logo">
+  <div class="tt"><b id="tieuDe">Tuyên giáo số Cao Bằng</b><small id="phuDe">Ban Tuyên giáo Tỉnh uỷ Cao Bằng</small></div>
+  <button id="nutCai" class="nutCai" type="button" hidden>Cài app</button>
+</header>
+<div id="mang" class="mang" hidden></div>
+<main id="noiDung"><div class="cho">Đang mở...</div></main>
+<nav id="thanhDuoi" hidden></nav>
+<div id="nen" class="nen" hidden></div>
+<section id="the" class="the" role="dialog" aria-modal="true" hidden><div class="theDau"><b id="theTieuDe"></b><button type="button" class="dong" aria-label="Đóng">×</button></div><div id="theThan" class="theThan"></div></section>
+<div id="baoNhanh" class="baoNhanh" hidden></div>
+<script src="config.js"></script>
+<script src="qrcode.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
