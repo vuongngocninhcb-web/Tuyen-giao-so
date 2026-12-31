@@ -2,7 +2,7 @@
    Có mạng: luôn lấy bản mới nhất. Mất mạng: mở bản đã lưu. Không lưu dữ liệu gọi máy chủ. */
 const PREFIX = 'tgs-app-';
 const CACHE = PREFIX + '2027-01-01-3';
-const CORE = ['./', './index.html', './app.js', './app.css', './config.js', './qrcode.js', './manifest.webmanifest', './android-chrome-192x192.png', './android-chrome-512x512.png'];
+const CORE = ['./', './index.html', './app.js?v=3', './app.css?v=3', './config.js?v=3', './qrcode.js', './manifest.webmanifest', './android-chrome-192x192.png', './android-chrome-512x512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(CORE.map((u) => c.add(u).catch(() => null)))).then(() => self.skipWaiting()));
 });
@@ -16,7 +16,7 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== self.location.origin) return;
   if (!url.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
   e.respondWith(
-    fetch(req).then((res) => {
+    fetch(req, { cache: 'no-cache' }).then((res) => {
       if (res.ok && res.type === 'basic') { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req.mode === 'navigate' ? './index.html' : req, copy)); }
       return res;
     }).catch(() => caches.match(req.mode === 'navigate' ? './index.html' : req).then((r) => r || caches.match('./')))
