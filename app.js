@@ -68,6 +68,7 @@
   /* ---------------- Trang chủ ---------------- */
   function taiTrangChu() {
     if (!S.phien) return manDangNhap();
+    if (S.xemNhu) { ve(); return Promise.resolve(); }
     var u = S.phien.user || {};
     $('phuDe').textContent = u.hoTen || ''; $('nutDN').hidden = true;
     var sao = null; try { sao = JSON.parse(localStorage.getItem(K_SAO + u.tenDN) || 'null'); } catch (e) {}
@@ -90,13 +91,62 @@
     if (!S.tab || !ds.some(function (x) { return x[0] === S.tab; })) S.tab = ds[0][0];
     n.innerHTML = ds.map(function (x) { return '<button type="button" data-tab="' + x[0] + '"' + (x[0] === S.tab ? ' aria-current="page"' : '') + '>' + esc(x[1]) + (x[2] ? '<span class="so">' + x[2] + '</span>' : '') + '</button>'; }).join('');
     [].forEach.call(n.querySelectorAll('button'), function (b) { b.onclick = function () { S.tab = b.dataset.tab; ve(); scrollTo(0, 0); }; });
+    var hien = n.querySelector('[aria-current=page]');
+    if (hien && n.scrollWidth > n.clientWidth) { var l = hien.offsetLeft - (n.clientWidth - hien.offsetWidth) / 2; try { n.scrollTo({ left: l }); } catch (e) { n.scrollLeft = l; } }
+  }
+  var TAB_CK = ['tin', 'vb', 'so', 'thi', 'pa'];
+  function laQT(d) { return d && d.user && d.user.vaiTro === 'QUAN_TRI' && !S.xemNhu; }
+  function tatCN(d) { return (d && d.tat) || (S.ck && S.ck.tat) || []; }
+  function bat(d, k) { return laQT(d) || tatCN(d).indexOf(k) < 0; }
+  function nhanTat(d, k, ten) { return laQT(d) && tatCN(d).indexOf(k) >= 0 ? ten + ' (tắt)' : ten; }
+  function dsCK(d) {
+    return [['tin', 'Tin tức'], ['vb', 'Lịch, văn bản'], ['so', 'Số liệu'], ['thi', 'Thi, khảo sát'], ['pa', 'Phản ánh']]
+      .filter(function (x) { return bat(d, 'cong.' + x[0]); }).map(function (x) { return [x[0], nhanTat(d, 'cong.' + x[0], x[1])]; });
+  }
+  function dsTab(d) {
+    var rieng = [], lay = function (nhom, ds) { return ds.filter(function (x) { return bat(d, nhom + '.' + x[0]); }).map(function (x) { return [x[0], nhanTat(d, nhom + '.' + x[0], x[1]), x[2]]; }); };
+    if (d.dv) rieng = lay('dv', [['viec', 'Việc cần làm', d.dv.viec.length || ''], ['tc', 'Tra cứu'], ['ti', 'Tiện ích']]);
+    else if (d.tt) rieng = bat(d, 'tt.so') ? [['tdg', 'Theo dõi, đánh giá']] : [];
+    else if (d.ban) {
+      var b = d.ban;
+      rieng = lay('ban', [['tq', 'Tổng quan'], ['nv', 'Nhiệm vụ', (b.viecCuaToi && b.viecCuaToi.length) || ''], ['ud', 'Ứng dụng'], ['ql', 'Quản lý']]);
+      if (b.quyen && b.quyen.quanTri && !S.xemNhu) rieng.push(['qt', 'Quản trị']);
+    }
+    return dsCK(d).concat(rieng, [['tk', 'Tài khoản']]);
   }
   function ve() {
-    if (!S.phien) return manCongKhai();
+    if (!S.phien || (S.xemNhu && S.xemNhu.vai === 'CK')) return manCongKhai();
     var d = S.du; if (!d) return;
+    tabs(dsTab(d)); veGhiChuXem();
+    if (TAB_CK.indexOf(S.tab) >= 0 && !(d.dv && (S.tab === 'thi' || S.tab === 'pa'))) return veCKTrongApp(d);
     if (d.dv) return veDangBo(d);
     if (d.tt) return veThuongTruc(d);
     return veBan(d);
+  }
+  function veCKTrongApp(d) {
+    var o = $('noiDung'), tab = S.tab, p = S.phien;
+    if (S.ck) veCK(o, tab, true); else o.innerHTML = '<div class="cho">Đang tải thông tin...</div>';
+    taiCK().then(function () { if (S.phien === p && S.tab === tab && $('noiDung') === o) veCK(o, tab, true); }).catch(function (e) { if (!S.ck) o.innerHTML = '<p class="loi">' + esc(e.message) + '</p>'; });
+  }
+  /* Quản trị xem màn hình của nhóm khác (chỉ xem) */
+  function veGhiChuXem() {
+    var m = $('mang');
+    if (!S.xemNhu) { if (m.dataset.xem) { m.hidden = true; delete m.dataset.xem; } return; }
+    m.dataset.xem = '1'; m.hidden = false;
+    m.innerHTML = 'Quản trị đang xem màn hình: <b>' + esc(S.xemNhu.ten) + '</b> (chỉ xem). <button type="button" class="nut phu nho" id="thoatXem">Thoát</button>';
+    $('thoatXem').onclick = thoatXem;
+  }
+  function xemNhu(vai, maDonVi, ten) {
+    if (vai === 'CK') { S.duThat = S.du; S.xemNhu = { vai: 'CK', ten: 'Công khai (người dân)' }; S.tab = 'tin'; return ve(); }
+    bao('Đang mở màn hình...');
+    goi('xemNhu', { vai: vai, maDonVi: maDonVi }).then(function (d) {
+      S.duThat = S.duThat || S.du; S.du = d; S.xemNhu = { vai: vai, maDonVi: maDonVi, ten: ten }; S.tc = S.ti = null; S.tcLoc = ''; S.tab = ''; ve(); scrollTo(0, 0);
+    }).catch(function (e) { bao(e.message); });
+  }
+  function thoatXem() {
+    if (S.duThat) S.du = S.duThat;
+    S.duThat = null; S.xemNhu = null; S.tc = S.ti = null; S.tab = 'qt';
+    $('mang').hidden = true; delete $('mang').dataset.xem; $('phuDe').textContent = (S.phien.user || {}).hoTen || ''; $('nutDN').hidden = true; ve(); scrollTo(0, 0);
   }
   function chan(d) {
     return '<p class="chan">Số liệu đến ' + esc(d.luc) + ' · Phiên bản ' + esc(CF.PHIEN_BAN || d.ver) + (XEM_THU ? ' · Xem thử, dữ liệu minh hoạ' : '') + '</p>';
@@ -109,14 +159,15 @@
   }
   function veDangBo(d) {
     var dv = d.dv;
-    tabs([['viec', 'Việc cần làm', dv.viec.length || ''], ['tc', 'Tra cứu'], ['ti', 'Tiện ích'], ['tin', 'Tin tức'], ['tk', 'Tài khoản']]);
     var h = '';
     if (S.tab === 'viec') {
       h += '<h2>Việc cần làm của ' + esc(dv.donVi.ten) + '</h2>';
       h += dv.viec.length ? dv.viec.map(function (v, i) { return theViec(v, i, 'viec'); }).join('') : '<div class="the1"><span class="t">Hiện không có việc cần nộp.</span><span class="m">Khi Ban gửi hướng dẫn, mở đợt học tập, quán triệt hoặc đến kỳ báo cáo kỷ niệm, việc sẽ hiện ở đây.</span></div>';
       h += '<h2>Đã nộp, đã xác nhận</h2>' + (dv.xong.length ? dv.xong.map(function (v, i) { return theViec(v, i, 'xong'); }).join('') : '<p class="goiY">Chưa có.</p>');
     } else if (S.tab === 'tc') { h += veTraCuu(d); if (!S.tc) return;
-    } else if (S.tab === 'ti') { h += veTienIch(d); if (!S.ti) return;
+    } else if (S.tab === 'ti') { h += veTienIch(d, 'ti'); if (!S.ti) return;
+    } else if (S.tab === 'thi') { h += veTienIch(d, 'thi'); if (!S.ti) return;
+    } else if (S.tab === 'pa') { h += veTienIch(d, 'pa'); if (!S.ti) return;
     } else if (S.tab === 'tin') {
       h += '<div id="vungTin"><div class="cho">Đang tải tin...</div></div>';
       setTimeout(function () { var o = $('vungTin'); if (S.ck && o) veCK(o, 'tin', true); taiCK().then(function () { var o2 = $('vungTin'); if (o2) veCK(o2, 'tin', true); }).catch(function (e) { var o3 = $('vungTin'); if (o3 && !S.ck) o3.innerHTML = '<p class="loi">' + esc(e.message) + '</p>'; }); }, 0);
@@ -206,10 +257,6 @@
   /* ---------------- Ban Tuyên giáo ---------------- */
   function veBan(d) {
     var b = d.ban, u = d.user, qt = b.quyen && b.quyen.quanTri, taoTB = b.quyen && b.quyen.taoTB;
-    var ds = [['tq', 'Tổng quan'], ['nv', 'Nhiệm vụ', (b.viecCuaToi && b.viecCuaToi.length) || ''], ['ud', 'Ứng dụng']];
-    ds.push(['ql', 'Quản lý']);
-    ds.push(['tk', 'Tài khoản']);
-    tabs(ds);
     var h = '';
     if (S.tab === 'tq') {
       var cham = b.muc.filter(function (m) { return m.quaHan; }).length;
@@ -252,6 +299,8 @@
       if (ud.loi) h += '<p class="loi">' + esc(ud.loi) + '</p>';
     } else if (S.tab === 'ql') {
       h += veQuanLy(d); if (S.qlLoc !== 'gui' && !(!S.qlLoc && taoTB) && !S.ql) return;
+    } else if (S.tab === 'qt') {
+      h += veQuanTri(d); if (!S.cn) return;
     } else h += veTaiKhoan(d, qt);
     $('noiDung').innerHTML = h + chan(d);
     [].forEach.call(document.querySelectorAll('[data-muc]'), function (x) { x.onclick = function () { moMuc(b.muc[+x.dataset.muc]); }; });
@@ -273,17 +322,17 @@
     });
   }
   function bangDV(ten, cot, dong) {
-    return '<table class="bang"><thead><tr><th>Đơn vị</th>' + (cot || []).map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>'
-      + (ten || []).map(function (t, i) { return '<tr><td>' + esc(t) + '</td>' + (dong[i] || []).map(function (v) { return '<td>' + esc(v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+    return '<div class="cuon"><table class="bang"><thead><tr><th>Đơn vị</th>' + (cot || []).map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>'
+      + (ten || []).map(function (t, i) { return '<tr><td>' + esc(t) + '</td>' + (dong[i] || []).map(function (v) { return '<td>' + esc(v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
   }
   function moMuc(m) {
     moThe(m.tieuDe, '<div class="cho">Đang tải danh sách đơn vị...</div>');
     goi('chiTiet', { phanHe: m.phanHe, ma: m.ma, nam: m.nam }).then(function (ct) {
       var loc = 'chua', veBang = function () {
         var dong = ct.dong.filter(function (x) { return loc === 'tat' || (loc === 'chua' ? !x.xong : x.xong); });
-        return '<table class="bang"><thead><tr><th>Đơn vị</th>' + ct.cot.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>'
+        return '<div class="cuon"><table class="bang"><thead><tr><th>Đơn vị</th>' + ct.cot.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>'
           + dong.map(function (x) { return '<tr><td>' + esc(x.ten) + (x.tomTat ? '<div class="goiY">' + esc(x.tomTat.slice(0, 300)) + '</div>' : '') + '</td>' + x.o.map(function (v) { return '<td>' + esc(v) + '</td>'; }).join('') + '</tr>'; }).join('')
-          + '</tbody></table>' + (dong.length ? '' : '<p class="goiY">Không có đơn vị.</p>');
+          + '</tbody></table></div>' + (dong.length ? '' : '<p class="goiY">Không có đơn vị.</p>');
       };
       var chua = ct.dong.filter(function (x) { return !x.xong; });
       var h = '<p>' + esc(ct.tom) + '</p><div class="loc"><button type="button" data-loc="chua" aria-pressed="true">Chưa nộp (' + chua.length + ')</button><button type="button" data-loc="da" aria-pressed="false">Đã nộp (' + (ct.dong.length - chua.length) + ')</button><button type="button" data-loc="tat" aria-pressed="false">Tất cả</button></div>'
@@ -351,9 +400,8 @@
 
   /* ---------------- Thường trực Tỉnh uỷ ---------------- */
   function veThuongTruc(d) {
-    tabs([['so', 'Theo dõi, đánh giá'], ['ck', 'Thông tin công khai'], ['tk', 'Tài khoản']]);
     var h = '', tt = d.tt;
-    if (S.tab === 'so') {
+    if (S.tab === 'tdg') {
       h += '<h2>Số liệu công tác tuyên giáo đã chốt</h2><p class="goiY">Ban Tuyên giáo Tỉnh uỷ chốt số liệu sau khi các đảng bộ nộp; bấm vào từng mục để xem theo đơn vị.</p>'
         + (tt.chot.length ? dsChot(tt.chot) : '<p class="goiY">Chưa có số liệu được chốt.</p>');
       if (tt.phanAnh) {
@@ -364,13 +412,6 @@
       if (tt.khaoSat && tt.khaoSat.length) h += '<h2>Khảo sát nhanh</h2>' + tt.khaoSat.map(veKQKS).join('');
       if (tt.chucNang) h += '<h2>Chức năng theo dõi, chỉ đạo</h2><p class="goiY">' + esc(tt.chucNang) + '</p>';
       if (d.banDoUrl) h += '<h2>Dư luận xã hội</h2><div class="ud"><a href="' + lien(d.banDoUrl) + '" target="_blank" rel="noopener"><b>Bản đồ số thông tin trên không gian mạng - dư luận xã hội</b><span>Mở bản đồ</span></a></div>';
-    } else if (S.tab === 'ck') {
-      h += chip([['tin', 'Tin tức'], ['vb', 'Lịch, văn bản'], ['so', 'Số liệu'], ['thi', 'Thi, khảo sát'], ['pa', 'Phản ánh']], S.ttCK || 'tin', 'data-ttck') + '<div id="vungTin"><div class="cho">Đang tải...</div></div>';
-      setTimeout(function () {
-        ganChip('data-ttck', function (v) { S.ttCK = v; ve(); });
-        var veV = function () { var o = $('vungTin'); if (o && S.ck) veCK(o, S.ttCK || 'tin', true); };
-        veV(); taiCK().then(veV).catch(function (e) { var o = $('vungTin'); if (o && !S.ck) o.innerHTML = '<p class="loi">' + esc(e.message) + '</p>'; });
-      }, 0);
     } else h += veTaiKhoan(d);
     $('noiDung').innerHTML = h + chan(d);
     ganChot();
@@ -390,14 +431,16 @@
     return goi('congKhai').then(function (d) { S.ck = d; S.ckLuc = Date.now(); try { localStorage.setItem(K_CK, JSON.stringify(d)); } catch (e) {} return d; });
   }
   function manCongKhai() {
+    var xem = !!(S.phien && S.xemNhu);
     $('phuDe').textContent = 'Thông tin công khai';
-    $('nutDN').hidden = false;
-    var ds = [['tin', 'Tin tức'], ['vb', 'Lịch, văn bản'], ['so', 'Số liệu'], ['thi', 'Thi, khảo sát'], ['pa', 'Phản ánh']];
-    if (!S.tab || !ds.some(function (x) { return x[0] === S.tab; })) S.tab = 'tin';
-    tabs(ds);
-    if (S.ck) veCK($('noiDung'), S.tab, false); else $('noiDung').innerHTML = '<div class="cho">Đang tải thông tin...</div>';
-    taiCK().then(function () { if (!S.phien) veCK($('noiDung'), S.tab, false); }).catch(function (e) {
-      if (S.phien) return;
+    $('nutDN').hidden = xem;
+    var ds = dsCK({ tat: S.ck && S.ck.tat });
+    if (!ds.length) ds = [['tin', 'Tin tức']];
+    if (!S.tab || !ds.some(function (x) { return x[0] === S.tab; })) S.tab = ds[0][0];
+    tabs(ds); veGhiChuXem();
+    if (S.ck) veCK($('noiDung'), S.tab, xem); else $('noiDung').innerHTML = '<div class="cho">Đang tải thông tin...</div>';
+    taiCK().then(function () { if (!S.phien || (S.xemNhu && S.xemNhu.vai === 'CK')) { tabs(dsCK({ tat: S.ck.tat }).length ? dsCK({ tat: S.ck.tat }) : ds); veCK($('noiDung'), S.tab, xem); } }).catch(function (e) {
+      if (S.phien && !xem) return;
       if (S.ck) { var m = $('mang'); m.textContent = 'Chưa tải được thông tin mới (' + e.message + ').'; m.hidden = false; }
       else $('noiDung').innerHTML = '<div class="cho">' + esc(e.message) + '<br><br><button class="nut" id="thuLaiCK">Thử lại</button></div>';
       var t = $('thuLaiCK'); if (t) t.onclick = manCongKhai;
@@ -517,7 +560,7 @@
   function taiRieng(khoa, fn, veLai) {
     if (S[khoa]) return true;
     $('noiDung').innerHTML = '<div class="cho">Đang tải...</div>';
-    goi(fn).then(function (d) { S[khoa] = d; veLai(); }).catch(function (e) { $('noiDung').innerHTML = '<p class="loi">' + esc(e.message) + '</p><button class="nut" id="thuLaiR">Thử lại</button>'; $('thuLaiR').onclick = veLai; });
+    goi(fn, S.xemNhu && S.xemNhu.maDonVi ? { maDonVi: S.xemNhu.maDonVi } : {}).then(function (d) { S[khoa] = d; veLai(); }).catch(function (e) { $('noiDung').innerHTML = '<p class="loi">' + esc(e.message) + '</p><button class="nut" id="thuLaiR">Thử lại</button>'; $('thuLaiR').onclick = veLai; });
     return false;
   }
   function veTraCuu(d) {
@@ -536,24 +579,35 @@
     return h;
   }
   function kyNay(lui) { var d = new Date(); d.setMonth(d.getMonth() - (lui || 0)); return ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear(); }
-  function veTienIch(d) {
+  function veTienIch(d, phan) {
     if (!taiRieng('ti', 'tienIch', function () { ve(); })) return '';
     var t = S.ti, h = '';
+    if (phan === 'thi') {
+      h += '<h2>Cuộc thi</h2>' + dsHtml(t.cuocThi, dongCT, 'Hiện chưa có cuộc thi.');
+      h += '<h2>Khảo sát</h2>' + dsHtml(t.khaoSat, function (k, i) { return '<button type="button" class="the1" data-ksd="' + i + '"><span class="t">' + esc(k.tieuDe) + '</span><span class="hang"><span class="m">' + esc(k.denNgay ? 'Hạn ' + k.denNgay : '') + '</span><span class="nhan ' + (k.daTraLoi ? 'ok' : 'warn') + '">' + (k.daTraLoi ? 'Đã trả lời' : 'Chưa trả lời') + '</span></span></button>'; }, 'Hiện chưa có khảo sát.');
+      if (S.ck && (S.ck.ketQuaKS || []).length) h += '<h2>Kết quả khảo sát</h2>' + S.ck.ketQuaKS.map(veKQKS).join('');
+    } else if (phan === 'pa') {
+      h += '<h2>Phản ánh tình hình dư luận</h2><button type="button" class="nut rong" id="nutPAD">Gửi phản ánh dư luận</button>'
+        + '<h2>Phản ánh của đơn vị</h2>' + dsHtml(t.phanAnh, function (p) { return '<div class="the1"><span class="ph">' + esc(p.luc) + '</span><span class="t">' + esc(String(p.noiDung).slice(0, 200)) + '</span><span class="hang"><span class="m">' + esc(p.traLoi ? 'Trả lời: ' + p.traLoi : '') + '</span><span class="nhan">' + esc(p.trangThai) + '</span></span></div>'; }, 'Chưa gửi phản ánh.')
+        + (S.ck && (S.ck.phanAnh || []).length ? '<h2>Phản ánh đã trả lời (công khai)</h2>' + S.ck.phanAnh.map(function (p) { return '<div class="the1"><span class="ph">' + esc((p.linhVuc || 'Phản ánh') + ' · ' + p.luc) + '</span><span class="t">' + esc(p.noiDung) + '</span><span class="m"><b>Trả lời:</b> ' + esc(p.traLoi) + '</span></div>'; }).join('') : '');
+    }
+    if (phan !== 'ti') {
+      setTimeout(function () {
+        [].forEach.call(document.querySelectorAll('[data-ksd]'), function (b) { b.onclick = function () { moKhaoSat(t.khaoSat[+b.dataset.ksd], true); }; });
+        var pd = $('nutPAD'); if (pd) pd.onclick = function () { moPhanAnh(true); };
+        if (!S.ck) taiCK().then(function () { if (S.tab === phan) ve(); }).catch(function () {});
+      }, 0);
+      return h;
+    }
     if ((t.ungDung || []).length || t.banDoUrl) h += '<h2>Ứng dụng dùng chung</h2><div class="ud">' + t.ungDung.map(function (a) { return '<a href="' + lien(a.link) + '" target="_blank" rel="noopener"><b>' + esc(a.ten) + '</b><span>' + esc(a.moTa || '') + '</span></a>'; }).join('')
       + (t.banDoUrl ? '<a href="' + lien(t.banDoUrl) + '" target="_blank" rel="noopener"><b>Bản đồ số thông tin trên không gian mạng - dư luận xã hội</b><span>Xem tình hình dư luận trên địa bàn</span></a>' : '') + '</div>';
-    h += '<h2>Cuộc thi</h2>' + dsHtml(t.cuocThi, dongCT, 'Hiện chưa có cuộc thi.');
-    h += '<h2>Khảo sát</h2>' + dsHtml(t.khaoSat, function (k, i) { return '<button type="button" class="the1" data-ksd="' + i + '"><span class="t">' + esc(k.tieuDe) + '</span><span class="hang"><span class="m">' + esc(k.denNgay ? 'Hạn ' + k.denNgay : '') + '</span><span class="nhan ' + (k.daTraLoi ? 'ok' : 'warn') + '">' + (k.daTraLoi ? 'Đã trả lời' : 'Chưa trả lời') + '</span></span></button>'; }, 'Hiện chưa có khảo sát.');
     h += '<h2>Báo cáo tình hình tư tưởng</h2><button type="button" class="nut rong" id="nutTH">Gửi báo cáo tình hình tư tưởng kỳ ' + kyNay() + '</button>'
       + dsHtml(t.tinhHinh, function (x) { return '<div class="the1"><span class="ph">Kỳ ' + esc(x.ky) + ' · gửi lúc ' + esc(x.nopLuc) + '</span><span class="m">' + esc(String(x.noiDung || '').slice(0, 300)) + (x.tepTen ? ' (kèm tệp ' + esc(x.tepTen) + ')' : '') + '</span></div>'; }, 'Chưa gửi kỳ nào.');
     h += '<h2>Báo cáo viên của đơn vị</h2>' + dsHtml(t.baoCaoVien, function (b, i) { return '<button type="button" class="the1" data-bcv="' + i + '"><span class="t">' + esc(b.hoTen) + '</span><span class="m">' + esc([b.chucVu, b.sdt].filter(String).join(' · ')) + '</span></button>'; }, 'Chưa khai báo báo cáo viên.')
       + '<button type="button" class="nut phu" id="nutBCV">Thêm báo cáo viên</button>';
-    h += '<h2>Phản ánh tình hình dư luận</h2><button type="button" class="nut rong" id="nutPAD">Gửi phản ánh dư luận</button>'
-      + dsHtml(t.phanAnh, function (p) { return '<div class="the1"><span class="ph">' + esc(p.luc) + '</span><span class="t">' + esc(String(p.noiDung).slice(0, 200)) + '</span><span class="hang"><span class="m">' + esc(p.traLoi ? 'Trả lời: ' + p.traLoi : '') + '</span><span class="nhan">' + esc(p.trangThai) + '</span></span></div>'; }, 'Chưa gửi phản ánh.');
     setTimeout(function () {
-      [].forEach.call(document.querySelectorAll('[data-ksd]'), function (b) { b.onclick = function () { moKhaoSat(t.khaoSat[+b.dataset.ksd], true); }; });
       [].forEach.call(document.querySelectorAll('[data-bcv]'), function (b) { b.onclick = function () { moBCV(t.baoCaoVien[+b.dataset.bcv]); }; });
       $('nutBCV').onclick = function () { moBCV(null); };
-      $('nutPAD').onclick = function () { moPhanAnh(true); };
       $('nutTH').onclick = moTinhHinh;
     }, 0);
     return h;
@@ -589,7 +643,7 @@
             + (sua ? '<div class="loc"><button type="button" class="nut phu nho" data-tin="' + esc(t.id) + '|ghim|' + (t.ghim === 'CÓ' ? '0' : '1') + '">' + (t.ghim === 'CÓ' ? 'Bỏ ghim' : 'Ghim') + '</button>'
               + '<button type="button" class="nut phu nho" data-tin="' + esc(t.id) + '|tb|1">Ghim và báo đảng bộ</button><button type="button" class="nut phu nho" data-tin="' + esc(t.id) + '|an|' + (t.an === 'CÓ' ? '0' : '1') + '">' + (t.an === 'CÓ' ? 'Hiện lại' : 'Ẩn') + '</button></div>' : '') + '</div>';
         }, 'Chưa có tin. Bấm Lấy tin mới ngay.')
-        + '<h2>Nguồn tin tự động (mỗi giờ)</h2><table class="bang"><thead><tr><th>Chuyên mục</th><th>Lần cuối</th><th>Kết quả</th></tr></thead><tbody>' + Q.nguonTin.map(function (n) { return '<tr><td>' + esc(n.ten) + '</td><td>' + esc(n.layCuoi) + '</td><td>' + esc(n.ketQua) + '</td></tr>'; }).join('') + '</tbody></table>'
+        + '<h2>Nguồn tin tự động (mỗi giờ)</h2><div class="cuon"><table class="bang"><thead><tr><th>Chuyên mục</th><th>Lần cuối</th><th>Kết quả</th></tr></thead><tbody>' + Q.nguonTin.map(function (n) { return '<tr><td>' + esc(n.ten) + '</td><td>' + esc(n.layCuoi) + '</td><td>' + esc(n.ketQua) + '</td></tr>'; }).join('') + '</tbody></table></div>'
         + '<p class="goiY">Thêm, tắt chuyên mục ở trang NguonTin của Google Sheet nền tảng.</p>';
     } else if (loc === 'pa') {
       var cho = Q.phanAnh.filter(function (p) { return p.trangThai === 'Chờ duyệt'; });
@@ -628,11 +682,11 @@
     } else if (loc === 'bcv') {
       var tong = Q.baoCaoVien.reduce(function (s, x) { return s + x.ds.length; }, 0), co = Q.baoCaoVien.filter(function (x) { return x.ds.length; }).length;
       h += '<h2>Báo cáo viên của 62 đảng bộ</h2><p class="goiY">' + tong + ' báo cáo viên; ' + co + '/' + Q.baoCaoVien.length + ' đơn vị đã khai báo.</p><div class="loc"><button type="button" id="csvBCV">Tải danh sách (Excel)</button></div>'
-        + '<table class="bang"><thead><tr><th>Đơn vị</th><th>Báo cáo viên</th></tr></thead><tbody>' + Q.baoCaoVien.map(function (x) { return '<tr><td>' + esc(x.ten) + '</td><td>' + (x.ds.length ? x.ds.map(function (b2) { return esc(b2.hoTen + (b2.chucVu ? ', ' + b2.chucVu : '') + (b2.sdt ? ', ' + b2.sdt : '')); }).join('<br>') : '<span class="warn">Chưa khai báo</span>') + '</td></tr>'; }).join('') + '</tbody></table>';
+        + '<div class="cuon"><table class="bang"><thead><tr><th>Đơn vị</th><th>Báo cáo viên</th></tr></thead><tbody>' + Q.baoCaoVien.map(function (x) { return '<tr><td>' + esc(x.ten) + '</td><td>' + (x.ds.length ? x.ds.map(function (b2) { return esc(b2.hoTen + (b2.chucVu ? ', ' + b2.chucVu : '') + (b2.sdt ? ', ' + b2.sdt : '')); }).join('<br>') : '<span class="warn">Chưa khai báo</span>') + '</td></tr>'; }).join('') + '</tbody></table></div>';
     } else if (loc === 'th') {
       var th = Q.tinhHinh, xong = th.dong.filter(function (x) { return x.xong; });
       h += '<h2>Báo cáo tình hình tư tưởng kỳ ' + esc(th.ky) + '</h2><p class="goiY">' + xong.length + '/' + th.dong.length + ' đơn vị đã gửi.</p>'
-        + '<table class="bang"><thead><tr><th>Đơn vị</th><th>Tình hình</th></tr></thead><tbody>' + th.dong.map(function (x) { return '<tr><td>' + esc(x.ten) + '</td><td>' + (x.xong ? esc(x.noiDung) + '<div class="goiY">Gửi lúc ' + esc(x.nopLuc) + (x.tepId ? ' · <a href="https://drive.google.com/file/d/' + encodeURIComponent(x.tepId) + '/view" target="_blank" rel="noopener">Tệp</a>' : '') + '</div>' : '<span class="warn">Chưa gửi</span>') + '</td></tr>'; }).join('') + '</tbody></table>';
+        + '<div class="cuon"><table class="bang"><thead><tr><th>Đơn vị</th><th>Tình hình</th></tr></thead><tbody>' + th.dong.map(function (x) { return '<tr><td>' + esc(x.ten) + '</td><td>' + (x.xong ? esc(x.noiDung) + '<div class="goiY">Gửi lúc ' + esc(x.nopLuc) + (x.tepId ? ' · <a href="https://drive.google.com/file/d/' + encodeURIComponent(x.tepId) + '/view" target="_blank" rel="noopener">Tệp</a>' : '') + '</div>' : '<span class="warn">Chưa gửi</span>') + '</td></tr>'; }).join('') + '</tbody></table></div>';
     }
     setTimeout(function () { ganQuanLy(b); }, 0);
     return h;
@@ -678,9 +732,9 @@
   }
   function moXuLyPA(p, sua) {
     var h = '<p class="goiY">' + esc(p.kenh + ' · ' + p.luc) + '</p><p>' + esc(p.noiDung) + '</p>'
-      + '<table class="bang"><tbody><tr><th>Người gửi</th><td>' + esc(p.tenDonVi || (p.anDanh === 'CÓ' ? 'Ẩn danh' : p.hoTen + (p.sdt ? ', ' + p.sdt : ''))) + '</td></tr>'
+      + '<div class="cuon"><table class="bang"><tbody><tr><th>Người gửi</th><td>' + esc(p.tenDonVi || (p.anDanh === 'CÓ' ? 'Ẩn danh' : p.hoTen + (p.sdt ? ', ' + p.sdt : ''))) + '</td></tr>'
       + '<tr><th>Lĩnh vực</th><td>' + esc(p.linhVuc) + '</td></tr><tr><th>Địa bàn</th><td>' + esc(p.diaBan) + '</td></tr>' + (lien(p.link) ? '<tr><th>Đường dẫn</th><td>' + moNgoai(p.link, 'Mở (kiểm tra trước khi mở)') + '</td></tr>' : '')
-      + (p.xuLyBoi ? '<tr><th>Xử lý</th><td>' + esc(p.xuLyBoi + ', ' + p.xuLyLuc) + '</td></tr>' : '') + '</tbody></table>';
+      + (p.xuLyBoi ? '<tr><th>Xử lý</th><td>' + esc(p.xuLyBoi + ', ' + p.xuLyLuc) + '</td></tr>' : '') + '</tbody></table></div>';
     if (sua) h += '<form id="fViec"><label for="paTT">Trạng thái</label><select id="paTT">' + S.ql.trangThaiPA.map(function (x) { return '<option' + (x === p.trangThai ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>'
       + '<label for="paTL">Trả lời của Ban</label><textarea id="paTL">' + esc(p.traLoi) + '</textarea>'
       + '<label class="chon"><input type="checkbox" id="paCK"' + (p.congKhai === 'CÓ' ? ' checked' : '') + '> Công khai phản ánh và trả lời (không kèm tên, số điện thoại)</label>'
@@ -703,7 +757,7 @@
   var K_TB = 'tgs-tb-da-xem-';
   function coTB() { return 'Notification' in window && 'serviceWorker' in navigator; }
   function kiemThongBao() {
-    if (!S.phien || !S.du || !S.du.dv || !coTB()) return;
+    if (!S.phien || !S.du || !S.du.dv || S.xemNhu || !coTB()) return;
     goi('thongBaoMoi').then(function (ds) {
       var k = K_TB + S.phien.user.tenDN, cu = null; try { cu = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) {}
       var ids = ds.map(function (t) { return t.id; });
@@ -723,6 +777,41 @@
   }
   setInterval(function () { if (document.visibilityState === 'visible') kiemThongBao(); }, 15 * 60 * 1000);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && S.du && S.du.dv && Date.now() - (kiemThongBao.luc || 0) > 5 * 60 * 1000) { kiemThongBao.luc = Date.now(); kiemThongBao(); } });
+
+  /* ================= QUẢN TRỊ: BẬT TẮT CHỨC NĂNG, XEM MÀN HÌNH CÁC NHÓM ================= */
+  function veQuanTri(d) {
+    if (!taiRieng('cn', 'caiDatCN', function () { ve(); })) return '';
+    var c = S.cn, b = d.ban, nhom = [];
+    c.ds.forEach(function (x) { if (nhom.indexOf(x[1]) < 0) nhom.push(x[1]); });
+    var h = '<h2>Xem màn hình của từng nhóm</h2><div class="the1"><p class="goiY">Xem đúng như người dùng nhóm đó thấy (chỉ xem, không nộp, gửi thay).</p>'
+      + '<div class="loc"><button type="button" id="xemCK">Công khai (người dân)</button><button type="button" id="xemTT">Thường trực Tỉnh uỷ</button></div>'
+      + '<label for="xemDV">Đảng bộ</label><div class="hangNhap"><select id="xemDV">' + (b.dsDonVi || []).map(function (x) { return '<option value="' + esc(x.ma) + '">' + esc(x.ten) + '</option>'; }).join('') + '</select><button type="button" class="nut" id="xemDVnut">Xem</button></div>'
+      + '<p class="goiY">Màn hình của Ban là màn hình anh đang dùng.</p></div>';
+    h += '<h2>Bật, tắt chức năng</h2><form id="fCN" class="the1">' + nhom.map(function (n) {
+      return '<fieldset class="cau"><legend>' + esc(n) + '</legend>' + c.ds.filter(function (x) { return x[1] === n; }).map(function (x) {
+        return '<label class="chon"><input type="checkbox" data-cn="' + esc(x[0]) + '"' + (c.tat.indexOf(x[0]) < 0 ? ' checked' : '') + '> ' + esc(x[2]) + '</label>';
+      }).join('') + '</fieldset>';
+    }).join('') + '<p class="goiY">Chức năng chung hiện ở mọi màn hình (công khai, đảng bộ, Ban, Thường trực). Quản trị luôn thấy đủ để kiểm tra; mục đang tắt ghi chữ (tắt).</p>'
+      + '<h2>Lấy tin tự động</h2><label class="chon"><input type="checkbox" id="layTinBat"' + (c.layTinBat ? ' checked' : '') + '> Tự lấy tin mỗi giờ từ các trang, cổng dưới đây</label>'
+      + '<div class="cuon"><table class="bang"><thead><tr><th>Lấy</th><th>Trang, chuyên mục</th><th>Lần cuối</th></tr></thead><tbody>' + c.nguon.map(function (n) {
+        return '<tr><td><input type="checkbox" data-nguon="' + esc(n.ma) + '"' + (n.bat ? ' checked' : '') + ' aria-label="Lấy tin ' + esc(n.ten) + '"></td><td>' + esc(n.ten) + '</td><td>' + esc(n.layCuoi) + (n.ketQua ? '<div class="goiY">' + esc(n.ketQua) + '</div>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div>'
+      + '<p class="loi" id="loiCN"></p><div class="loc"><button class="nut" type="submit">Lưu cài đặt</button><button class="nut phu" type="button" id="layNgayQT">Lấy tin ngay</button></div></form>';
+    setTimeout(function () {
+      $('xemCK').onclick = function () { xemNhu('CK'); };
+      $('xemTT').onclick = function () { xemNhu('THUONG_TRUC', '', 'Thường trực Tỉnh uỷ'); };
+      $('xemDVnut').onclick = function () { var sel = $('xemDV'); xemNhu('DANG_BO', sel.value, sel.options[sel.selectedIndex].text); };
+      $('layNgayQT').onclick = function () { var n = $('layNgayQT'); n.disabled = true; n.textContent = 'Đang lấy tin...'; goi('layTinNgay').then(function (k) { bao(k.lan); S.cn = null; S.ckLuc = 0; ve(); }).catch(function (e) { bao(e.message); n.disabled = false; }); };
+      $('fCN').addEventListener('submit', function (e) {
+        e.preventDefault(); var n = e.target.querySelector('button[type=submit]'); n.disabled = true; $('loiCN').textContent = '';
+        var tat = [].filter.call(document.querySelectorAll('[data-cn]'), function (x) { return !x.checked; }).map(function (x) { return x.dataset.cn; }), ng = {};
+        [].forEach.call(document.querySelectorAll('[data-nguon]'), function (x) { ng[x.dataset.nguon] = x.checked; });
+        goi('luuCaiDatCN', { tat: tat, layTinBat: $('layTinBat').checked, nguon: ng }).then(function (k) { bao(k.lan); S.du.tat = tat; S.cn = null; S.ckLuc = 0; ve(); })
+          .catch(function (er) { $('loiCN').textContent = er.message; n.disabled = false; });
+      });
+    }, 0);
+    return h;
+  }
 
   /* ---------------- Tài khoản ---------------- */
   function veTaiKhoan(d, qt) {
@@ -748,7 +837,7 @@
     var n = $('nutDsTK'); if (!n) return;
     n.onclick = function () {
       goi('dsTaiKhoan').then(function (ds) {
-        $('qtTK').innerHTML = '<input id="timTK" placeholder="Tìm tên đăng nhập, đơn vị"><table class="bang" id="bangTK"></table>';
+        $('qtTK').innerHTML = '<input id="timTK" placeholder="Tìm tên đăng nhập, đơn vị"><div class="cuon"><table class="bang" id="bangTK"></table></div>';
         var ve2 = function () {
           var q = $('timTK').value.toLowerCase();
           $('bangTK').innerHTML = '<thead><tr><th>Tài khoản</th><th>Vai trò</th><th>Lần cuối</th><th></th></tr></thead><tbody>' + ds.filter(function (t) { return !q || (t.tenDN + ' ' + t.hoTen).toLowerCase().indexOf(q) >= 0; }).map(function (t) {
@@ -845,6 +934,7 @@
       if (fn === 'tienIch') return { ungDung: [], cuocThi: [], khaoSat: [], baoCaoVien: [], tinhHinh: [], phanAnh: [], banDoUrl: '' };
       if (fn === 'quanLy') return { tin: [], nguonTin: [], taiLieu: [], vanBan: [], cuocThi: [], khaoSat: [], congKhai: [], phanAnh: [], baoCaoVien: [], tinhHinh: { ky: '', dong: [] }, loaiTaiLieu: ['Khác'], trangThaiPA: ['Chờ duyệt'], quyenQL: false };
       if (fn === 'thongBaoMoi') return [];
+      if (fn === 'caiDatCN') return { ds: [['cong.tin', 'Chung (mọi màn hình)', 'Tin tức']], tat: [], layTinBat: true, nguon: [] };
       throw new Error('Chế độ xem thử không gửi dữ liệu.');
     }
   };
