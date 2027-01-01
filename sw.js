@@ -1,8 +1,8 @@
 /* Tệp cài app (service worker) - Tuyên giáo số Cao Bằng.
    Có mạng: luôn lấy bản mới nhất. Mất mạng: mở bản đã lưu. Không lưu dữ liệu gọi máy chủ. */
 const PREFIX = 'tgs-app-';
-const CACHE = PREFIX + '2027-01-01-3';
-const CORE = ['./', './index.html', './app.js?v=3', './app.css?v=3', './config.js?v=3', './qrcode.js', './manifest.webmanifest', './android-chrome-192x192.png', './android-chrome-512x512.png'];
+const CACHE = PREFIX + '2027-01-02-4';
+const CORE = ['./', './index.html', './app.js?v=4', './app.css?v=4', './config.js?v=4', './qrcode.js', './manifest.webmanifest', './android-chrome-192x192.png', './android-chrome-512x512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(CORE.map((u) => c.add(u).catch(() => null)))).then(() => self.skipWaiting()));
 });
@@ -21,4 +21,11 @@ self.addEventListener('fetch', (e) => {
       return res;
     }).catch(() => caches.match(req.mode === 'navigate' ? './index.html' : req).then((r) => r || caches.match('./')))
   );
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ds) => {
+    for (const c of ds) { if (c.url.startsWith(self.registration.scope) && 'focus' in c) return c.focus(); }
+    return self.clients.openWindow(self.registration.scope);
+  }));
 });
