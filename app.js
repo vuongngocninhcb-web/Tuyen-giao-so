@@ -613,14 +613,15 @@
       return ch.h + '<h3>' + esc(x.ten) + '</h3>' + theSo(the(x)) + (x.giai && x.giai.length ? '<div class="the1"><span class="t">Giải tập thể</span>' + x.giai.map(function (g) { return '<span class="m"><b>Giải ' + esc(g[0]) + ':</b> ' + esc(g[1]) + '</span>'; }).join('') + '</div>' : '')
         + '<h3>Theo đơn vị (' + x.dong.length + ' đơn vị)</h3>' + chonCot(x.cot, ci, khoa) + bieuDo(x.dong, x.cot, ci, 15, khoa + ci + '_' + ch.i) + (x.nguon ? '<p class="goiY">Nguồn: ' + esc(x.nguon) + '</p>' : '');
     };
-    var theHoc = function (x) { return [[soVN(x.thamGia), 'cán bộ, đảng viên tham gia'], [x.tyLe + '%', 'tỷ lệ tham gia'], [x.soDV + '/' + t.soDonVi, 'đơn vị đã gửi kết quả'], [soVN(x.tong), 'tổng số cán bộ, đảng viên']]; };
+    var theHoc = function (x) { return [[soVN(x.thamGia), 'cán bộ, đảng viên tham gia'], [soVN(x.tyLe) + '%', 'tỷ lệ tham gia'], [x.soDV + '/' + t.soDonVi, 'đơn vị đã gửi kết quả'], [soVN(x.tong), 'tổng số cán bộ, đảng viên']]; };
     var theKN = function (x) { return [[soVN(x.soHoatDong), 'hoạt động tuyên truyền'], [soVN(x.soNguoi), 'lượt người tham gia'], [soVN(x.soTinBai), 'tin, bài'], [x.soDV + '/' + t.soDonVi, 'đơn vị đã báo cáo']]; };
     var theCT = function (x) { return [[soVN(x.soNguoi), 'người dự thi'], [soVN(x.soLuot), 'lượt dự thi'], [soVN(x.soDat), x.nhanDat || 'bài đạt điểm tối đa'], [String(x.dong.length), 'đơn vị có người dự thi']]; };
     if (m === 'tq') {
       var tq = [];
-      if (t.hoc[0]) tq.push([t.hoc[0].tyLe + '%', 'tham gia ' + t.hoc[0].ten.replace(/^Học tập, quán triệt /, 'học tập, quán triệt ')]);
+      if (t.hoc[0]) tq.push([soVN(t.hoc[0].tyLe) + '%', 'tham gia ' + t.hoc[0].ten.replace(/^Học tập, quán triệt /, 'học tập, quán triệt ')]);
       if (t.kyNiem[0]) tq.push([soVN(t.kyNiem[0].soNguoi), 'lượt người dự hoạt động ' + t.kyNiem[0].ten.replace(/^Kỷ niệm/, 'kỷ niệm')]);
       if (t.cuocThi[0]) tq.push([soVN(t.cuocThi[0].soNguoi), 'người dự ' + t.cuocThi[0].ten.replace(/^Cuộc thi/, 'cuộc thi')]);
+      if (t.hoc[0]) tq.splice(1, 0, [soVN(t.hoc[0].thamGia), 'cán bộ, đảng viên tham gia ' + t.hoc[0].ten.replace(/^Học tập, quán triệt /, 'đợt ')]);
       var tong = t.taiLieu.reduce(function (s2, x) { return s2 + (+x[1] || 0); }, 0); if (tong) tq.push([soVN(tong), 'văn bản, tài liệu, sách trên app']);
       h += tq.length ? theSo(tq) : '<p class="goiY">Chưa có số liệu.</p>';
       h += '<p class="goiY">Số liệu tự tính từ kết quả các đảng bộ gửi trên app và dữ liệu của Ban; bấm từng mục để xem theo đơn vị.</p>';
