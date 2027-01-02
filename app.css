@@ -106,3 +106,10 @@ h3.lkThang{font-size:14.5px;color:var(--do2);margin:12px 2px 6px}
 .banDo .nut{margin-top:10px}
 @media (max-width:560px){.hangTep{grid-template-columns:1fr auto}.hangTep input[data-tt=link]{grid-column:1/2}}
 a.nut.rong{display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:8px}
+.bieuDo{display:grid;gap:6px;margin:8px 0}
+.bieuDo .cot{display:grid;grid-template-columns:minmax(0,38%) 1fr auto;gap:8px;align-items:center;font-size:13.5px}
+.bieuDo .ten{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bieuDo .thanh{background:#efe9e1;border-radius:6px;height:14px;overflow:hidden}
+.bieuDo .thanh i{display:block;height:100%;background:var(--do,#7E0E14);border-radius:6px}
+.bieuDo .gt{font-variant-numeric:tabular-nums;min-width:44px;text-align:right;font-weight:600}
+@media(max-width:640px){.bieuDo .cot{grid-template-columns:minmax(0,1fr) auto}.bieuDo .thanh{grid-column:1/3;grid-row:2}}
