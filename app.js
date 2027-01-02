@@ -1003,7 +1003,7 @@
       var moi = ds.filter(function (t) { return cu.indexOf(t.id) < 0; });
       if (!moi.length) return;
       navigator.serviceWorker.ready.then(function (r) {
-        moi.slice(0, 3).forEach(function (t) { r.showNotification('Tuyên giáo số: văn bản mới của Ban', { body: t.tieuDe, tag: 'tgs-' + t.id, icon: 'android-chrome-192x192.png', badge: 'android-chrome-192x192.png' }); });
+        moi.slice(0, 3).forEach(function (t) { r.showNotification('Tuyên giáo số: văn bản mới của Ban', { body: t.tieuDe, tag: 'tgs-' + t.id, icon: 'logo.png', badge: 'logo.png' }); });
       });
       S.du = null; taiTrangChu();
     }).catch(function () {});
