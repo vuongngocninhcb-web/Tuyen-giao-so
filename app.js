@@ -484,7 +484,7 @@
   function dongCT(c) {
     var tt = c.trangThai || 'Mở', vao = tt === 'Mở' ? linkVaoThi(c) : '';
     return '<div class="the1"><span class="ph"><span class="nhan' + (tt === 'Mở' ? ' ok' : tt === 'Sắp mở' ? ' warn' : '') + '">' + esc(tt) + '</span></span><span class="t">' + esc(c.ten) + '</span>' + (c.moTa ? '<span class="m">' + esc(c.moTa) + '</span>' : '')
-      + '<span class="m">' + esc((c.tuNgay ? 'Từ ' + c.tuNgay + ' ' : '') + (c.denNgay ? 'đến ' + c.denNgay : '')) + '</span>'
+      + ((c.tuNgay || c.denNgay) && String(c.moTa || '').indexOf(c.denNgay || c.tuNgay) < 0 ? '<span class="m">' + esc((c.tuNgay ? 'Từ ' + c.tuNgay + ' ' : '') + (c.denNgay ? 'đến ' + c.denNgay : '')) + '</span>' : '')
       + '<span class="hang">' + (lien(c.trangCT) ? '<a href="' + lien(c.trangCT) + '" target="_blank" rel="noopener">Trang cuộc thi</a>' : '<span></span>')
       + (lien(vao) ? '<a class="nut" href="' + lien(vao) + '" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Vào thi</a>' : '') + '</span></div>';
   }
